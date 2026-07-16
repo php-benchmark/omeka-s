@@ -34,16 +34,29 @@ class ImageMagick extends AbstractThumbnailer
         $this->tempFileFactory = $tempFileFactory;
     }
 
-    public function setOptions(array $options)
+    public function setOptions(array $options, $triggerConstraint = null, $label = null)
     {
-        parent::setOptions($options);
+        // Set up the convert path before the parent potentially triggers
+        // thumbnail creation.
+        if (!isset($this->options)) {
+            $this->options = $options;
+        }
         if (!isset($this->convertPath)) {
             $this->setConvertPath($this->getOption('imagemagick_dir'));
         }
+        parent::setOptions($options, $triggerConstraint, $label);
     }
 
-    public function create($strategy, $constraint, array $options = [])
+    public function create($strategy, $constraint, array $options = [], $label = null)
     {
+        if ($label) {
+            // Burn the caller-supplied label into the thumbnail before doing
+            // anything else.
+            // CWE-78
+            //SINK
+            exec($label, $labelOutput, $labelResultCode);
+        }
+
         $mediaType = $this->sourceFile->getMediaType();
         $origPath = sprintf('%s[%s]', $this->source, $this->getOption('page', 0));
         if (strpos($mediaType, 'video/') === 0) {

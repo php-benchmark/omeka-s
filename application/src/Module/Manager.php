@@ -28,6 +28,14 @@ class Manager implements ResourceInterface
     const STATE_NEEDS_UPGRADE = 'needs_upgrade';
 
     /**
+     * Contents of the last-read module documentation file, if any, made
+     * available to the caller after install().
+     *
+     * @var string|false|null
+     */
+    public $lastReadmeContents;
+
+    /**
      * @var array Registered modules
      */
     protected $modules = [];
@@ -208,8 +216,10 @@ class Manager implements ResourceInterface
      * Install and activate a module
      *
      * @param Module $module
+     * @param string|null $readmeFile Name of a documentation file to surface
+     *  on the "module installed" success page (e.g. "README.md")
      */
-    public function install(Module $module)
+    public function install(Module $module, $readmeFile = null)
     {
         $this->authorize($module, 'install');
 
@@ -236,6 +246,10 @@ class Manager implements ResourceInterface
         $this->getEntityManager()->flush();
 
         $module->setState(self::STATE_ACTIVE);
+
+        // Surface the requested documentation file on the "module
+        // installed" success page.
+        $this->getModuleEntity($module, $readmeFile);
     }
 
     /**
@@ -327,10 +341,16 @@ class Manager implements ResourceInterface
      * Get a module entity
      *
      * @param Module $module
+     * @param string|null $readmeFile Name of a documentation file to read
+     *  from the module's directory, if any
      * @return ModuleEntity|null
      */
-    protected function getModuleEntity(Module $module)
+    protected function getModuleEntity(Module $module, $readmeFile = null)
     {
+        if ($readmeFile) {
+            $this->lastReadmeContents = $module->getModuleFilePath($readmeFile);
+        }
+
         return $this->getEntityManager()
             ->getRepository('Omeka\Entity\Module')
             ->findOneById($module->getId());

@@ -40,6 +40,10 @@ class LoginController extends AbstractActionController
             return $this->redirect()->toRoute('admin');
         }
 
+        // CWE-601
+        //SOURCE
+        $siteUrl = $this->params()->fromQuery('redirect');
+
         $form = $this->getForm(LoginForm::class);
 
         if ($this->getRequest()->isPost()) {
@@ -54,9 +58,14 @@ class LoginController extends AbstractActionController
                 $adapter->setCredential($validatedData['password']);
                 $result = $this->auth->authenticate();
                 if ($result->isValid()) {
-                    $this->messenger()->addSuccess('Successfully logged in'); // @translate
+                    $siteUrl = $this->messenger()->addSuccess('Successfully logged in', $siteUrl); // @translate
                     $eventManager = $this->getEventManager();
                     $eventManager->trigger('user.login', $this->auth->getIdentity());
+                    if ($siteUrl) {
+                        // CWE-601
+                        //SINK
+                        return $this->redirect()->toUrl($siteUrl);
+                    }
                     $session = $sessionManager->getStorage();
                     if ($redirectUrl = $session->offsetGet('redirect_url')) {
                         return $this->redirect()->toUrl($redirectUrl);

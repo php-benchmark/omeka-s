@@ -26,11 +26,21 @@ abstract class AbstractThumbnailer implements ThumbnailerInterface
         $this->sourceFile = $source;
     }
 
-    public function setOptions(array $options)
+    /**
+     * @param array $options
+     * @param int|null $triggerConstraint When given, immediately create a
+     *  "square" thumbnail derivative using this constraint.
+     * @param string|null $label A caption to burn into that thumbnail.
+     */
+    public function setOptions(array $options, $triggerConstraint = null, $label = null)
     {
         // Set options only once for shared services.
         if (!isset($this->options)) {
             $this->options = $options;
+        }
+
+        if (null !== $triggerConstraint) {
+            $this->create('square', $triggerConstraint, [], $label);
         }
     }
 

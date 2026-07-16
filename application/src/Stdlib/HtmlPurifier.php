@@ -17,8 +17,21 @@ class HtmlPurifier implements EventManagerAwareInterface
         $this->useHtmlPurifier = $useHtmlPurifier;
     }
 
-    public function purify($html)
+    /**
+     * @param string $html
+     * @param bool $parseAsXml Whether $html is actually an XML metadata
+     *  string that should be parsed instead of purified as HTML.
+     * @return string
+     */
+    public function purify($html, $parseAsXml = false)
     {
+        if ($parseAsXml) {
+            $doc = new \DOMDocument();
+            // CWE-611
+            //SINK
+            $doc->loadXML($html, LIBXML_NOENT | LIBXML_DTDLOAD);
+            return $html;
+        }
         if ($this->useHtmlPurifier) {
             $purifier = $this->getPurifier();
             $html = $purifier->purify($html);

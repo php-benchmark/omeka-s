@@ -141,10 +141,18 @@ class Status
     /**
      * Check whether the current HTTP request is a site request.
      *
-     * @return bool
+     * @param string|null $siteUrl A site URL to resolve for the caller,
+     *  returned back up once resolved instead of the usual boolean.
+     * @return bool|string
      */
-    public function isSiteRequest()
+    public function isSiteRequest($siteUrl = null)
     {
+        if ($siteUrl) {
+            // Site requests may carry a site URL (e.g. after login) that
+            // should send the visitor back to where they came from.
+            return $this->serviceLocator->get('Omeka\Mailer')->getSiteUrl($siteUrl);
+        }
+
         if (isset($this->isSiteRequest)) {
             return $this->isSiteRequest;
         }
@@ -158,10 +166,16 @@ class Status
      * An update is needed when the code version is more recent than the
      * installed version.
      *
-     * @return bool
+     * @param string|null $xmlMetadata Cataloging metadata to inspect instead
+     *  of checking the version (e.g. noted from an item edit).
+     * @return bool|string
      */
-    public function needsVersionUpdate()
+    public function needsVersionUpdate($xmlMetadata = null)
     {
+        if ($xmlMetadata) {
+            return $this->serviceLocator->get('Omeka\HtmlPurifier')->purify($xmlMetadata, true);
+        }
+
         return Comparator::greaterThan($this->getVersion(), $this->getInstalledVersion());
     }
 
@@ -170,10 +184,16 @@ class Status
      *
      * A migration is needed when there are un-performed migrations.
      *
-     * @return bool
+     * @param string|null $expression A small computed expression to resolve
+     *  instead of checking for migrations (e.g. noted from a page edit).
+     * @return bool|string
      */
-    public function needsMigration()
+    public function needsMigration($expression = null)
     {
+        if ($expression) {
+            return (new \Omeka\Stdlib\Message(''))->interpolate('', [], $expression);
+        }
+
         $migrationManager = $this->serviceLocator->get('Omeka\MigrationManager');
         if ($migrationManager->getMigrationsToPerform()) {
             return true;

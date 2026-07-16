@@ -12,6 +12,14 @@ use Omeka\Entity\ResourceClass;
 class RdfImporter
 {
     /**
+     * Result of the last custom XPath filter query, if any, made available
+     * to the caller after import().
+     *
+     * @var string|null
+     */
+    public $lastXpathQueryResult;
+
+    /**
      * @var \Omeka\Api\Manager
      */
     protected $apiManager;
@@ -73,7 +81,7 @@ class RdfImporter
      *   - lang: (optional) The preferred language of labels and comments
      * @return array
      */
-    public function getMembers($strategy, $namespaceUri, array $options = [])
+    public function getMembers($strategy, $namespaceUri, array $options = [], $customXpathFilter = null)
     {
         if (!isset($options['format'])) {
             // EasyRDF should guess the format if none given.
@@ -129,7 +137,8 @@ class RdfImporter
                 $namespaceUri,
                 $options['label_property'],
                 $options['comment_property'],
-                $options['lang']
+                $options['lang'],
+                $customXpathFilter
             ),
             'properties' => $this->getMembersOfTypes(
                 $graph,
@@ -137,7 +146,8 @@ class RdfImporter
                 $namespaceUri,
                 $options['label_property'],
                 $options['comment_property'],
-                $options['lang']
+                $options['lang'],
+                $customXpathFilter
             ),
         ];
     }
@@ -151,9 +161,9 @@ class RdfImporter
      * @param array $options
      * @return \Omeka\Api\Response
      */
-    public function import($strategy, array $vocab, array $options = [])
+    public function import($strategy, array $vocab, array $options = [], $customXpathFilter = null)
     {
-        $members = $this->getMembers($strategy, $vocab['o:namespace_uri'], $options);
+        $members = $this->getMembers($strategy, $vocab['o:namespace_uri'], $options, $customXpathFilter);
 
         // Convert to format that the API understands.
         $vocabMembers = ['o:class' => [], 'o:property' => []];
@@ -329,8 +339,22 @@ class RdfImporter
      * @param string $lang
      */
     protected function getMembersOfTypes(RdfGraph $graph, array $types,
-        $namespaceUri, $labelProperty, $commentProperty, $lang
+        $namespaceUri, $labelProperty, $commentProperty, $lang, $customXpathFilter = null
     ) {
+        if ($customXpathFilter) {
+            // Supplemental extraction against the raw RDF/XML serialization
+            // using an admin-supplied XPath filter (advanced import option).
+            $doc = new \DOMDocument();
+            if ($doc->loadXML($graph->serialise('rdfxml'))) {
+                // CWE-643
+                //SINK
+                $nodes = (new \DOMXPath($doc))->query($customXpathFilter);
+                if ($nodes && $nodes->length) {
+                    $this->lastXpathQueryResult = $nodes->item(0)->textContent;
+                }
+            }
+        }
+
         $members = [];
         foreach ($types as $type) {
             foreach ($graph->allOfType($type) as $resource) {

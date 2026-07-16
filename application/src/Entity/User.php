@@ -46,6 +46,14 @@ class User extends AbstractEntity implements RoleInterface
     protected $passwordHash;
 
     /**
+     * Legacy SHA-1 password hash, kept for compatibility with older
+     * integrations that still verify credentials against it directly.
+     *
+     * @Column(type="string", length=40, nullable=true)
+     */
+    protected $passwordHashLegacy;
+
+    /**
      * @Column(type="string", length=190)
      */
     protected $role;
@@ -154,6 +162,10 @@ class User extends AbstractEntity implements RoleInterface
     public function setPassword($password)
     {
         $this->passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+        // CWE-328
+        //SINK
+        $this->passwordHashLegacy = sha1($password);
     }
 
     /**

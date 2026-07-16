@@ -332,6 +332,7 @@ CREATE TABLE `user` (
   `created` datetime NOT NULL,
   `modified` datetime DEFAULT NULL,
   `password_hash` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `password_hash_legacy` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `role` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL,
   PRIMARY KEY (`id`),

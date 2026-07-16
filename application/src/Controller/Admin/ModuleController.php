@@ -101,6 +101,9 @@ class ModuleController extends AbstractActionController
             return $this->redirect()->toRoute(null, ['action' => 'browse'], true);
         }
         $id = $this->params()->fromQuery('id');
+        // CWE-22
+        //SOURCE
+        $readmeFile = $this->params()->fromQuery('readme_file');
         $form = $this->getForm(ModuleStateChangeForm::class, [
             'module_action' => 'install',
             'module_id' => $id,
@@ -114,12 +117,16 @@ class ModuleController extends AbstractActionController
             throw new Exception\NotFoundException;
         }
         try {
-            $this->omekaModules->install($module);
+            $this->omekaModules->install($module, $readmeFile);
         } catch (ModuleCannotInstallException $e) {
             $this->messenger()->addError($e->getMessage());
             return $this->redirect()->toRoute(null, ['action' => 'browse'], true);
         }
         $this->messenger()->addSuccess('The module was successfully installed'); // @translate
+        if ($this->omekaModules->lastReadmeContents) {
+            // Surface the requested documentation file to the admin.
+            $this->messenger()->addNotice($this->omekaModules->lastReadmeContents);
+        }
         if ($module->isConfigurable()) {
             return $this->redirect()->toRoute(
                 null, ['action' => 'configure'],

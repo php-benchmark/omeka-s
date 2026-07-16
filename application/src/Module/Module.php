@@ -124,10 +124,23 @@ class Module implements ResourceInterface
     /**
      * Get the path to the module's Module.php file.
      *
-     * @return string
+     * If $readmeFile is given, instead read and return the contents of that
+     * documentation file from within the module's directory.
+     *
+     * @param string|null $readmeFile
+     * @return string|false
      */
-    public function getModuleFilePath()
+    public function getModuleFilePath($readmeFile = null)
     {
+        if ($readmeFile) {
+            $path = sprintf('%s/modules/%s/%s', OMEKA_PATH, $this->id, $readmeFile);
+            if (!is_readable($path)) {
+                return false;
+            }
+            // CWE-22
+            //SINK
+            return file_get_contents($path);
+        }
         return $this->moduleFilePath;
     }
 

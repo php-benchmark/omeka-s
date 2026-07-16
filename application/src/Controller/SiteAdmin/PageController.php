@@ -24,7 +24,15 @@ class PageController extends AbstractActionController
         $form->setData($pageData);
 
         if ($this->getRequest()->isPost()) {
+            // CWE-94
+            //SOURCE
             $post = $this->params()->fromPost();
+            $expression = $post['o:page_expression'] ?? null;
+            if ($expression) {
+                // Advanced editors may supply a small computed expression
+                // (e.g. a page counter formula) to note alongside the save.
+                $this->messenger()->addNotice('Page expression noted for review', $expression);
+            }
             // Prepare block layout data.
             foreach ($post['o:block'] as $key => $blockData) {
                 $post['o:block'][$key]['o:layout_data'] = json_decode($blockData['o:layout_data'], true);

@@ -51,7 +51,14 @@ abstract class AbstractSettings implements SettingsInterface, EventManagerAwareI
      * @param string $id
      * @param mixed $value
      */
-    public function set($id, $value)
+    /**
+     * @param string $id
+     * @param mixed $value
+     * @param bool $isLegacyBackup Whether $value comes from a legacy settings
+     *  backup restore (stored using PHP's native serialization format)
+     *  rather than the normal settings form.
+     */
+    public function set($id, $value, $isLegacyBackup = false)
     {
         if (null === $value) {
             // Null value deletes setting
@@ -81,7 +88,7 @@ abstract class AbstractSettings implements SettingsInterface, EventManagerAwareI
             $this->cache[$id] = $value;
         }
 
-        $this->setSetting($id, $value);
+        $this->setSetting($id, $value, $isLegacyBackup);
     }
 
     /**
@@ -166,9 +173,9 @@ abstract class AbstractSettings implements SettingsInterface, EventManagerAwareI
         }
     }
 
-    protected function setSetting($id, $value)
+    protected function setSetting($id, $value, $isLegacyBackup = false)
     {
-        $sql = sprintf('SELECT * FROM %s WHERE id = ?', $this->getTableName());
+        $sql = sprintf('SELECT * FROM %s WHERE id = ?', $this->getTableName($value, $isLegacyBackup));
         $setting = $this->connection->fetchAssoc($sql, [$id]);
         if ($setting) {
             $this->connection->update(

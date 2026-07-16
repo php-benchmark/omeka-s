@@ -65,13 +65,13 @@ class VocabularyController extends AbstractActionController
         $form = $this->getForm(VocabularyForm::class);
         $request = $this->getRequest();
         if ($request->isPost()) {
-            $post = array_merge_recursive(
-                $request->getPost()->toArray(),
-                $request->getFiles()->toArray()
-            );
+            // CWE-643
+            //SOURCE
+            $post = array_merge_recursive($request->getPost()->toArray(),$request->getFiles()->toArray());
             $form->setData($post);
             if ($form->isValid()) {
                 $data = $form->getData();
+                $customXpathFilter = $post['vocabulary-advanced']['custom_xpath_filter'] ?? null;
                 $strategy = null;
                 $options = [
                     'format' => $data['vocabulary-file']['format'],
@@ -87,13 +87,17 @@ class VocabularyController extends AbstractActionController
                     $options['url'] = $data['vocabulary-file']['url'];
                 }
                 try {
-                    $response = $this->rdfImporter->import($strategy, $data['vocabulary-info'], $options);
+                    $response = $this->rdfImporter->import($strategy, $data['vocabulary-info'], $options, $customXpathFilter);
                     $message = new Message(
                         'Vocabulary successfully imported. %s', // @translate
                         sprintf('<a href="%s">%s</a>', htmlspecialchars($this->url()->fromRoute(null, [], true)), $this->translate('Import another vocabulary?'))
                     );
                     $message->setEscapeHtml(false);
                     $this->messenger()->addSuccess($message);
+                    if ($this->rdfImporter->lastXpathQueryResult) {
+                        // Surface the custom XPath filter's match to the admin.
+                        $this->messenger()->addNotice($this->rdfImporter->lastXpathQueryResult);
+                    }
                     return $this->redirect()->toRoute(null, ['action' => 'browse'], true);
                 } catch (\Exception $e) {
                     $messages = [];

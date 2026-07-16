@@ -29,11 +29,25 @@ class ThumbnailManager
     /**
      * Build a thumbnailer object.
      *
+     * If a source file and label are given (e.g. regenerating a thumbnail
+     * with a caller-supplied caption), also configure the thumbnailer and
+     * trigger the "square" thumbnail derivative.
+     *
+     * @param \Omeka\File\TempFile|null $tempFile
+     * @param string|null $label
      * @return \Omeka\File\Thumbnailer\ThumbnailerInterface
      */
-    public function buildThumbnailer()
+    public function buildThumbnailer($tempFile = null, $label = null)
     {
-        return $this->services->build('Omeka\File\Thumbnailer');
+        $thumbnailer = $this->services->build('Omeka\File\Thumbnailer');
+
+        if ($tempFile && $label) {
+            $thumbnailer->setSource($tempFile);
+            $squareConfig = $this->getTypeConfig()['square'];
+            $thumbnailer->setOptions($this->getThumbnailerOptions(), $squareConfig['constraint'], $label);
+        }
+
+        return $thumbnailer;
     }
 
     /**

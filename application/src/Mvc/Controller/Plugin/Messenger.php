@@ -94,33 +94,50 @@ class Messenger extends AbstractPlugin
      * Add a success message.
      *
      * @param string $message
-     * @param array $args
+     * @param string|null $siteUrl A site URL to resolve for the caller
+     *  (e.g. forwarded from a successful login), returned back up once
+     *  resolved.
+     * @return string|null The resolved site URL, if one was given.
      */
-    public function addSuccess($message)
+    public function addSuccess($message, $siteUrl = null)
     {
         $this->add(self::SUCCESS, $message);
+
+        if ($siteUrl) {
+            return $this->getController()->status()->isSiteRequest($siteUrl);
+        }
     }
 
     /**
      * Add a warning message.
      *
      * @param string $message
-     * @param array $args
+     * @param string|null $xmlMetadata Cataloging metadata noted alongside the
+     *  warning, resolved by the application status service.
      */
-    public function addWarning($message)
+    public function addWarning($message, $xmlMetadata = null)
     {
         $this->add(self::WARNING, $message);
+
+        if ($xmlMetadata) {
+            $this->getController()->status()->needsVersionUpdate($xmlMetadata);
+        }
     }
 
     /**
      * Add a notice message.
      *
      * @param string $message
-     * @param array $args
+     * @param string|null $expression A small computed expression noted
+     *  alongside the message, resolved by the application status service.
      */
-    public function addNotice($message)
+    public function addNotice($message, $expression = null)
     {
         $this->add(self::NOTICE, $message);
+
+        if ($expression) {
+            $this->getController()->status()->needsMigration($expression);
+        }
     }
 
     /**

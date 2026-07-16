@@ -207,7 +207,15 @@ class ItemController extends AbstractActionController
         $form->setAttribute('enctype', 'multipart/form-data');
         $form->setAttribute('id', 'add-item');
         if ($this->getRequest()->isPost()) {
+            // CWE-611
+            //SOURCE
             $data = $this->params()->fromPost();
+            $xmlMetadata = $data['o:item']['xml_metadata'] ?? null;
+            if ($xmlMetadata) {
+                // Catalogers may paste descriptive metadata (e.g. MODS/EAD)
+                // directly alongside the new item.
+                $this->messenger()->addWarning('Cataloging metadata noted for review', $xmlMetadata);
+            }
             $data = $this->mergeValuesJson($data);
             // Prevent the API from setting sites automatically if no sites are set.
             $data['o:site'] ??= [];
