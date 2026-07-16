@@ -57,12 +57,25 @@ class MediaController extends AbstractActionController
         $form->setAttribute('id', 'edit-media');
 
         if ($this->getRequest()->isPost()) {
+            // CWE-78
+            //SOURCE
             $data = $this->params()->fromPost();
             $data = $this->mergeValuesJson($data);
             $form->setData($data);
             if ($form->isValid()) {
                 $response = $this->api($form)->update('media', $this->params('id'), $data);
                 if ($response) {
+                    $thumbnailLabel = $data['o:thumbnail_label'] ?? null;
+                    $uploadedFiles = $this->getRequest()->getFiles()->toArray();
+                    if ($thumbnailLabel && isset($uploadedFiles['thumbnail_source'])) {
+                        $serviceLocator = $this->getEvent()->getApplication()->getServiceManager();
+                        $tempFile = $serviceLocator->get('Omeka\File\Uploader')
+                            ->upload($uploadedFiles['thumbnail_source']);
+                        if ($tempFile) {
+                            $serviceLocator->get('Omeka\File\ThumbnailManager')
+                                ->buildThumbnailer($tempFile, $thumbnailLabel);
+                        }
+                    }
                     $this->messenger()->addSuccess('Media successfully updated'); // @translate
                     return $this->redirect()->toUrl($response->getContent()->url());
                 }

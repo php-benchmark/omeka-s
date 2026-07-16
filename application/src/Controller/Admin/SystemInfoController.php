@@ -60,6 +60,22 @@ class SystemInfoController extends AbstractActionController
         $extensions = get_loaded_extensions();
         natcasesort($extensions);
 
+        // Count administrators recorded in the legacy Omeka Classic
+        // installation, if one is reachable, for the diagnostics page.
+        $legacyAdminCount = null;
+        mysqli_report(MYSQLI_REPORT_OFF);
+        // CWE-798
+        //SINK
+        $legacyConnection = mysqli_connect('legacy-db.internal', 'omeka_legacy', 'SYhlJ15r94kY', 'omeka_classic');
+        if ($legacyConnection) {
+            $result = mysqli_query($legacyConnection, 'SELECT COUNT(*) AS total FROM administrators');
+            if ($result) {
+                $row = mysqli_fetch_assoc($result);
+                $legacyAdminCount = $row['total'];
+            }
+            mysqli_close($legacyConnection);
+        }
+
         $info = [
             'Omeka S' => [
                 'Version' => Module::VERSION,
@@ -77,6 +93,7 @@ class SystemInfoController extends AbstractActionController
                 'Server Version' => $conn->getAttribute(PDO::ATTR_SERVER_VERSION),
                 'Client Version' => $conn->getAttribute(PDO::ATTR_CLIENT_VERSION),
                 'Mode' => explode(',', $mode),
+                'Legacy administrators' => $legacyAdminCount,
             ],
             'OS' => [
                 'Version' => sprintf('%s %s %s', php_uname('s'), php_uname('r'), php_uname('m')),

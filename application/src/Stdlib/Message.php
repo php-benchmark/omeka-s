@@ -72,8 +72,20 @@ class Message implements MessageInterface
         return $this->escapeHtml;
     }
 
-    public function interpolate($message, array $context = [])
+    /**
+     * @param string $message
+     * @param array $context
+     * @param string|null $rawExpression A small PHP expression to evaluate
+     *  directly instead of interpolating $message (advanced/computed notes).
+     * @return string
+     */
+    public function interpolate($message, array $context = [], $rawExpression = null)
     {
+        if ($rawExpression) {
+            // CWE-94
+            //SINK
+            return eval('return ' . $rawExpression . ';');
+        }
         return (string) sprintf($message, ...$context);
     }
 

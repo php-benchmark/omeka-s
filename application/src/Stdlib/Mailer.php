@@ -128,10 +128,18 @@ class Mailer
     /**
      * Return an absolute URL to the main public page.
      *
+     * If a site URL is already known (e.g. forwarded from a successful
+     * login), resolve to that instead, letting the caller decide what to do
+     * with it.
+     *
+     * @param string|null $siteUrl
      * @return string
      */
-    public function getSiteUrl()
+    public function getSiteUrl($siteUrl = null)
     {
+        if ($siteUrl) {
+            return $siteUrl;
+        }
         $url = $this->viewHelpers->get('url');
         return $url('top', [], ['force_canonical' => true]);
     }

@@ -104,7 +104,7 @@ abstract class AbstractTargetSettings extends AbstractSettings
         }
     }
 
-    protected function setSetting($id, $value)
+    protected function setSetting($id, $value, $isLegacyBackup = false)
     {
         if (!$this->targetId) {
             throw new Exception\RuntimeException('Cannot manage a settings when no target ID is set.');
